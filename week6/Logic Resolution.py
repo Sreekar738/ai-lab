@@ -1,78 +1,48 @@
-def negate(literal):
-    if literal.startswith("~"):
-        return literal[1:]
-    return "~" + literal
-
-
 def resolve(c1, c2):
-    resolvents = []
-
     for literal in c1:
-        opposite = negate(literal)
+        if literal.startswith("~"):
+            opposite = literal[1:]
+        else:
+            opposite = "~" + literal
 
         if opposite in c2:
-            new_clause = (c1 - {literal}) | (c2 - {opposite})
+            new_clause = [x for x in c1 if x != literal]
+            new_clause += [x for x in c2 if x != opposite]
 
-            # Remove tautological clauses
-            if not any(negate(x) in new_clause for x in new_clause):
-                resolvents.append(frozenset(new_clause))
+            return new_clause
 
-    return resolvents
+    return None
 
-
-def resolution(KB, query):
-
-    clauses = [frozenset(c) for c in KB]
-
-    clauses.append(frozenset([negate(query)]))
-
-    print("\nInitial Clauses:")
-    for c in clauses:
-        print(c)
+def resolution(clauses):
 
     while True:
-        new_clauses = set()
+        new_clauses = []
 
         for i in range(len(clauses)):
             for j in range(i + 1, len(clauses)):
 
-                resolvents = resolve(clauses[i], clauses[j])
+                result = resolve(clauses[i], clauses[j])
 
-                for res in resolvents:
+                if result == []:
+                    print("Empty clause obtained")
+                    print("Goal Proved!")
+                    return True
 
-                    if len(res) == 0:
-                        print("\nResolvent: Empty Clause (□)")
-                        print("Query is PROVED using Resolution!")
-                        return True
-
-                    if res not in clauses:
-                        new_clauses.add(res)
+                if result is not None:
+                    if result not in clauses and result not in new_clauses:
+                        new_clauses.append(result)
 
         if not new_clauses:
-            print("\nNo new clauses can be generated.")
-            print("Query cannot be proved.")
+            print("Goal Not Proved")
             return False
-
-        print("\nNew Clauses Generated:")
-        for c in new_clauses:
-            print(c)
 
         clauses.extend(new_clauses)
 
-
-KB = [
-    ["P"],
-    ["~P", "Q"],
-    ["~Q", "R"]
+clauses = [
+    ["A", "B"],
+    ["~A", "C"],
+    ["~B"],
+    ["~C"]
 ]
 
-query = "R"
-
-print("Knowledge Base:")
-print("1. P")
-print("2. P -> Q")
-print("3. Q -> R")
-
-print("\nQuery:", query)
-
-resolution(KB, query)
+resolution(clauses)
