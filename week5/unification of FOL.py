@@ -1,93 +1,66 @@
 def is_variable(x):
-    return isinstance(x, str) and x[0].islower()
+    return isinstance(x, str) and x[0].islower() and x not in constants
 
+constants = ['john', 'mary', 'ram', 'alice']
 
-def apply_substitution(term, substitution):
-
-    if is_variable(term):
-        if term in substitution:
-            return apply_substitution(substitution[term], substitution)
-        return term
-
-    if isinstance(term, tuple):
-        return tuple(apply_substitution(x, substitution) for x in term)
-
-    return term
-
-
-def occurs(variable, term, substitution):
-
-    term = apply_substitution(term, substitution)
-
-    if variable == term:
+def occurs_check(var, term, subst):
+    term = substitute(term, subst)
+    if var == term:
         return True
-
     if isinstance(term, tuple):
-        return any(occurs(variable, x, substitution) for x in term)
-
+        return any(occurs_check(var, t, subst) for t in term[1:])
     return False
 
+def substitute(term, subst):
+    if isinstance(term, str):
+        while term in subst:
+            term = subst[term]
+        return term
+    if isinstance(term, tuple):
+        return (term[0],) + tuple(substitute(t, subst) for t in term[1:])
+    return term
 
-def unify(x, y, substitution=None):
-
-    if substitution is None:
-        substitution = {}
-
-    x = apply_substitution(x, substitution)
-    y = apply_substitution(y, substitution)
-
+def unify(x, y, subst):  # <-- Removed the 2 extra spaces here
+    if subst is None:
+        return None
+    x = substitute(x, subst)
+    y = substitute(y, subst)
     if x == y:
-        return substitution
-
+        return subst
     if is_variable(x):
-
-        if occurs(x, y, substitution):
+        if occurs_check(x, y, subst):
             return None
-
-        substitution[x] = y
-        return substitution
-
+        subst[x] = y
+        return subst
     if is_variable(y):
-
-        if occurs(y, x, substitution):
+        if occurs_check(y, x, subst):
             return None
-
-        substitution[y] = x
-        return substitution
-
+        subst[y] = x
+        return subst
     if isinstance(x, tuple) and isinstance(y, tuple):
-
         if len(x) != len(y) or x[0] != y[0]:
             return None
-
         for a, b in zip(x[1:], y[1:]):
-            substitution = unify(a, b, substitution)
-
-            if substitution is None:
+            subst = unify(a, b, subst)
+            if subst is None:
                 return None
-
-        return substitution
-
+        return subst
     return None
 
-
-print("Unification in First Order Logic")
-
-expr1 = ("Knows", "x", "John")
-expr2 = ("Knows", "Mary", "y")
-
-print("\nExpression 1:", expr1)
-print("Expression 2:", expr2)
-
-result = unify(expr1, expr2)
-
+x = ("Parent", "x", "john")
+y = ("Parent", "mary", "y")
+result = unify(x, y, {})
+print("First Order Logic Unification")
+print("--------------------------------")
+print("Expression 1:", x)
+print("Expression 2:", y)
 if result is not None:
-    print("\nUnification Successful!")
+    print("Unification Successful!")
     print("Substitution:", result)
-
-    print("\nAfter Substitution:")
-    print("Expression 1:", apply_substitution(expr1, result))
-    print("Expression 2:", apply_substitution(expr2, result))
+    print("Expression 1 after substitution:",
+          substitute(x, result))
+    print("Expression 2 after substitution:",
+          substitute(y, result))
 else:
-    print("\nUnification Failed!")
-    print("No valid substitution exists.")
+    print("Unification Failed!")
+    print("No possible substitution exists.")
