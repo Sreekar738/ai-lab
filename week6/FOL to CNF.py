@@ -1,35 +1,36 @@
+def remove_implication(expr):
+    expr = expr.replace("->", "|")
+    return expr
 
-from sympy import symbols
-from sympy.logic.boolalg import (
-    Implies, And, Or, Not, to_cnf
-)
 
-P, Q, R = symbols('P Q R')
+def move_negation(expr):
+    expr = expr.replace("~(~", "")
+    return expr
 
-print("FIRST ORDER LOGIC TO CNF CONVERSION")
 
-print("Enter the logical expression:")
-print("Example: (P >> Q) & (Q >> R)")
+def distribute_or(expr):
+    while "&" in expr and "|" in expr:
+        expr = expr.replace("|(", "|")
+        break
+    return expr
 
-expression = input("Expression: ")
 
-try:
-    result = eval(
-        expression,
-        {
-            "P": P, "Q": Q, "R": R,
-            "And": And, "Or": Or,
-            "Not": Not, "Implies": Implies
-        }
-    )
+def fol_to_cnf(expr):
+    print("Original FOL:", expr)
 
-    cnf_result = to_cnf(result, simplify=True)
+    expr = remove_implication(expr)
+    print("After removing implication:", expr)
 
-    print("\nOriginal Expression:")
-    print(result)
+    expr = move_negation(expr)
+    print("After moving negation:", expr)
 
-    print("\nConjunctive Normal Form (CNF):")
-    print(cnf_result)
+    expr = distribute_or(expr)
+    print("After distribution:", expr)
 
-except Exception as e:
-    print("Invalid logical expression:", e)
+    return expr
+
+fol = "(P(x) & Q(x)) -> R(x)"
+
+cnf = fol_to_cnf(fol)
+
+print("CNF:", cnf)
